@@ -6,12 +6,17 @@ App de treino feito para a TV da sala e navegado pelas setas do controle remoto.
 
 ## O que tem
 
-- **Treinos de força 1, 2 e 3** com halteres e elástico: séries, repetições, descanso cronometrado e registro da carga de cada exercício.
-- **Corda** e **Sábado** (corda + shadow boxing com combos falados), em rounds com aviso sonoro.
+- **Agenda automática**: de segunda a sexta em casa (Empurrar, Puxar, Pernas, Corda e shadow, Corpo inteiro). Quando o kickboxing começa, muda para 3 treinos de força + 2 dias de aula. Datas e dias de aula ficam em Ajustes.
+- **Treinos para o kit em casa**: halteres, barra longa, kettlebell, elásticos, corda e manta.
+- **Progressão de carga**: registra peso e repetições de cada série e avisa quando subir.
+- **Minhas anilhas** (em Ajustes): com o kit cadastrado, o app só sugere cargas possíveis e mostra o que montar de cada lado.
+- **Aquecimento guiado**, descanso cronometrado e tempo extra para trocar as anilhas.
+- **Corda** e **Corda e shadow** (com combos falados), em rounds com aviso sonoro.
 - **Mobilidade** (11 min) e **Alongamento** (7 min) guiados, com troca de lado automática.
-- **Biblioteca de exercícios** com animação, passo a passo, erros comuns e respiração.
-- **Fases** (1, 2, 3 e semana leve) que ajustam séries, rounds e combos.
-- **Histórico** dos últimos treinos, salvo na própria TV.
+- **Biblioteca de exercícios** com animação em 3D, passo a passo, erros comuns e respiração.
+- **Fases** automáticas em 12 semanas, com semana leve a cada 4.
+- **Histórico e evolução** das cargas, salvos na própria TV.
+- **Treino em andamento salvo**: dá para ver um vídeo no YouTube, voltar e continuar de onde parou.
 
 ## Como abrir na TV Samsung
 
