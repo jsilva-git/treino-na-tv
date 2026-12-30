@@ -158,6 +158,18 @@ table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:.5em .6e
 .card .sw+.sw{box-shadow:0 -1px 0 var(--line)}
 .sw em{font-style:normal;font-weight:600;color:var(--mut)}
 .sw:focus em{color:#4a4741}
+/* progresso */
+.pr{margin:.2em 0 0;font-weight:600;color:var(--fast)}
+.wks{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:.5em;flex:1;min-height:clamp(110px,24vh,280px)}
+.wks div{display:grid;height:100%;grid-template-rows:1.4em minmax(0,1fr) 1.4em;justify-items:center;align-items:end}
+.wks b{font-size:.85em}.wks span{font-size:.75em;color:var(--mut);white-space:nowrap}
+.wks i{width:min(100%,1.6em);background:#5b7fb8;border-radius:4px 4px 0 0}.wks i.now{background:var(--rest)}
+.mus{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.42em .9em;align-items:center;flex:1}
+.mus div{position:relative;height:.7em}.mus i{position:absolute;left:0;top:0;height:100%;background:var(--rest);border-radius:0 4px 4px 0}.mus i.pl{background:var(--s3)}
+.mus b{font-weight:600;font-size:.9em;font-variant-numeric:tabular-nums;text-align:right}
+.ch{display:block;width:100%;height:auto;max-height:42vh}.ch text{fill:var(--mut);font:16px Barlow,sans-serif}.ch .gr{stroke:var(--line);fill:none}.ch .ln{stroke:var(--rest);stroke-width:2.5;fill:none;stroke-linejoin:round;stroke-linecap:round}.ch .dt{fill:var(--mut);opacity:.7}.ch .en{fill:var(--rest)}
+.ch.sp{width:7em}
+.load.wt{flex-wrap:nowrap}.load.wt .num{min-width:3em}
 </style>
 <noscript><p style="padding:2em;color:#f4f1ea;background:#101113;font:24px sans-serif">Este app precisa de JavaScript ativado no navegador.</p></noscript>
 <div id="app"><p class="lab">Carregando treinos…</p></div>
