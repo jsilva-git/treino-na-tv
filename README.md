@@ -6,7 +6,7 @@ App de treino feito para a TV da sala e navegado pelas setas do controle remoto.
 
 ## O que tem
 
-- **Agenda automática**: de segunda a sexta em casa (Superior A, Inferior A, Corda e shadow, Superior B, Inferior B). Quando o kickboxing começa, muda para 3 treinos de corpo inteiro + 2 dias de aula. Datas e dias de aula ficam em Ajustes.
+- **Agenda automática**: de segunda a sexta em casa (Superior A, Inferior A, Corda e shadow, Superior B, Inferior B). Quando o kickboxing começa, muda para 3 treinos de corpo inteiro + 2 dias de aula. As datas e os dias de aula são definidos em Ajustes e ficam só na TV.
 - **Treinos para o kit em casa**: halteres, barra longa, kettlebell, elásticos, corda, manta e uma cadeira firme.
 - **Séries combinadas**: exercícios marcados com a mesma letra (A1 e A2) são feitos em sequência, para caber mais treino no mesmo tempo.
 - **Progressão de carga**: registra peso e repetições de cada série e avisa quando subir.
@@ -42,4 +42,4 @@ App de treino feito para a TV da sala e navegado pelas setas do controle remoto.
 
 ## Tecnologia
 
-Um único arquivo `index.html` (HTML, CSS e JavaScript), sem dependências. As animações são desenhadas em SVG pelo próprio app.
+`index.html` (página e estilos), `app.js` (o app) e `fonts/` (Barlow, licença OFL), sem dependências nem serviços externos. As animações são desenhadas pelo próprio app.
