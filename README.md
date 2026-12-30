@@ -6,13 +6,14 @@ App de treino feito para a TV da sala e navegado pelas setas do controle remoto.
 
 ## O que tem
 
-- **Agenda automática**: de segunda a sexta em casa (Empurrar, Puxar, Pernas, Corda e shadow, Corpo inteiro). Quando o kickboxing começa, muda para 3 treinos de força + 2 dias de aula. Datas e dias de aula ficam em Ajustes.
-- **Treinos para o kit em casa**: halteres, barra longa, kettlebell, elásticos, corda e manta.
+- **Agenda automática**: de segunda a sexta em casa (Superior A, Inferior A, Corda e shadow, Superior B, Inferior B). Quando o kickboxing começa, muda para 3 treinos de corpo inteiro + 2 dias de aula. Datas e dias de aula ficam em Ajustes.
+- **Treinos para o kit em casa**: halteres, barra longa, kettlebell, elásticos, corda, manta e uma cadeira firme.
+- **Séries combinadas**: exercícios marcados com a mesma letra (A1 e A2) são feitos em sequência, para caber mais treino no mesmo tempo.
 - **Progressão de carga**: registra peso e repetições de cada série e avisa quando subir.
 - **Minhas anilhas** (em Ajustes): com o kit cadastrado, o app só sugere cargas possíveis e mostra o que montar de cada lado.
-- **Aquecimento guiado**, descanso cronometrado e tempo extra para trocar as anilhas.
-- **Corda** e **Corda e shadow** (com combos falados), em rounds com aviso sonoro.
-- **Mobilidade** (11 min) e **Alongamento** (7 min) guiados, com troca de lado automática.
+- **Aquecimento guiado** de 6 min conforme o treino, terminando com o ensaio do primeiro exercício; descanso cronometrado e tempo extra para trocar as anilhas.
+- **Corda** e **Corda e shadow** (com combos falados), em blocos que crescem a cada semana.
+- **Mobilidade** (10 min), **Alongamento** (7 min) e **Flexibilidade** (16 min) guiados, com troca de lado automática.
 - **Biblioteca de exercícios** com animação em 3D, passo a passo, erros comuns e respiração.
 - **Fases** automáticas em 12 semanas, com semana leve a cada 4.
 - **Histórico e evolução** das cargas, salvos na própria TV.
