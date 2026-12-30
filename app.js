@@ -657,7 +657,7 @@ function saveLog(){
 /* ---------- treino em andamento: sobrevive a recarregar a página (ex.: voltar do YouTube) ---------- */
 function keep(){
  if(!S.kind)return;const o={kind:S.kind,k:S.k,i:S.i,t0:S.t0,phase,at:Date.now()};
- if(S.kind==='w')Object.assign(o,{p:S.p,skip:S.skip,set:S.set,mode:S.mode,end:S.end,dur:S.dur,done:S.done,log:S.log,rep:S.rep,short:S.short,vol:S.vol});
+ if(S.kind==='w')Object.assign(o,{p:S.p,skip:S.skip,set:S.set,mode:S.mode,end:S.end,dur:S.dur,done:S.done,log:S.log,rep:S.rep,short:S.short,vol:S.vol,wi:S.wi});
  else Object.assign(o,{left:S.left,start:S.start,prep:S.seg[0].k==='prep'&&S.seg[0].l==='Prepare-se'?S.seg[0].s:0});
  store.set('sess',o);
 }
@@ -668,7 +668,7 @@ function saved(){
  if(o.kind==='w'&&own(W,o.k)&&['warm','rest','go'].includes(o.mode)){
   const log={};if(isO(o.log))Object.keys(o.log).filter(i=>own(EX,i)).forEach(i=>{const s=cleanSets(o.log[i]);if(s.length)log[i]=s});
   return Object.assign(c,{mode:o.mode,p:int(o.p,-1,200,-1),skip:Array.isArray(o.skip)?o.skip.filter(i=>Number.isInteger(i)&&i>=0&&i<50):[],set:int(o.set,0,20,0),
-   end:num(o.end,0,now+HOUR,0),dur:num(o.dur,1,3600,60),done:int(o.done,0,200,0),short:o.short===true,vol:cleanVol(o.vol),log,rep:int(o.rep,0,99,0)})}
+   end:num(o.end,0,now+HOUR,0),dur:num(o.dur,1,3600,60),done:int(o.done,0,200,0),short:o.short===true,vol:cleanVol(o.vol),log,rep:int(o.rep,0,99,0),wi:[0,1,2,3,4,5].includes(o.wi)?o.wi:0})}
  if(o.kind==='q'&&own(SEQ,o.k))return Object.assign(c,{i:int(o.i,0,200,0),left:num(o.left,0,3600,0),start:num(o.start,now-24*HOUR,now,now),prep:[5,10,15].includes(o.prep)?o.prep:0});
  return null;
 }
@@ -842,7 +842,8 @@ const SEQ={
 };
 
 /* ---------- player de força ---------- */
-const warmI=()=>Math.max(0,Math.min(5,5-Math.floor(Math.max(0,S.end-Date.now()-1)/60000)));
+/* etapa do aquecimento: nunca volta à anterior, mesmo que +30 s aumente o tempo restante */
+const warmI=()=>Math.max(S.wi||0,Math.min(5,5-Math.floor(Math.max(0,S.end-Date.now()-1)/60000)));
 const warmN=i=>S.WL[i][1]||EX[S.WL[i][0]].n;
 function startW(k,short){
  tone(660,60,.05);awake();
@@ -880,19 +881,22 @@ function drawW(){
 /* próxima série que não foi pulada */
 function nextP(){let j=S.p+1;while(j<S.T.length&&S.skip.includes(S.T[j].i))j++;return j}
 const hold=e=>{const m=/^(\d+)(?:–(\d+))? s( por lado)?$/.exec(e.r);return m?[+m[1],+(m[2]||m[1]),!!m[3]]:null};
+/* drawW desliga este cronômetro (render chama stop). Quem redesenha a tela precisa chamar runW() em seguida;
+   se for de dentro de f, chame por último e saia com return, para o ciclo antigo não agir na tela nova. */
 function runW(){
  stop();let last=-1;
  const f=()=>{
   const el=$('#el');if(el)el.textContent=mmss((Date.now()-S.t0)/1000);
   if(S.mode==='go'){const e=S.L[S.T[S.p].i],h=e&&hold(e),hd=$('#hd');if(h&&hd){const t=Math.floor((Date.now()-S.g0)/1000);hd.textContent=(h[2]?(S.sd?'2º lado ':'1º lado '):'')+mmss(t);if(t!==S.hl){S.hl=t;if(t===h[0])tick();if(t>=h[1]&&!S.tm){bell();if(h[2]&&!S.sd){S.sd=1;S.hl=-1;S.g0=Date.now()+5000;say('Troque de lado')}else{S.tm=1;say('Tempo')}}}}return}
   if(S.mode!=='rest'&&S.mode!=='warm')return;
-  if(S.mode==='warm'&&S.end>Date.now()&&warmI()!==S.wi){const fo=document.activeElement&&document.activeElement.id;bell();drawW();say(warmN(S.wi));if(fo&&$('#'+fo))$('#'+fo).focus()}
+  if(S.mode==='warm'&&S.end>Date.now()&&warmI()!==S.wi){const fo=document.activeElement&&document.activeElement.id;bell();drawW();say(warmN(S.wi));if(fo&&$('#'+fo))$('#'+fo).focus();runW();return}
   const r=(S.end-Date.now())/1000,c=$('#cd'),pg=$('#pg');
   if(c)c.textContent=mmss(r);if(pg)pg.style.strokeDashoffset=(2*Math.PI*45*(1-Math.max(0,r)/S.dur)).toFixed(1);
   const s=Math.ceil(r);if(s!==last){if(s<=3&&s>0)tick();if(s===10&&S.mode==='rest')say('Dez segundos');last=s}
   if(r<=0){bell();nextFromRest()}
  };
- f();timer=setInterval(f,250);
+ /* o intervalo vem antes de f(): se f já trocar de tela, é ele que o stop() desliga */
+ timer=setInterval(f,250);f();
 }
 function doneSet(){
  const t=S.T[S.p],e=S.L[t.i];if(!hold(e)){const kg=e.nl?0:loadOf(e),l=S.log[e.id]=S.log[e.id]||[];S.np=phase!=='lv'&&isPR(e.id,kg,S.rep,l);l.push([kg,S.rep])}else S.np=false;
