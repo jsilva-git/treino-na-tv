@@ -14,7 +14,7 @@ App de treino feito para a TV da sala e navegado pelas setas do controle remoto.
 - **Aquecimento guiado** de 6 min conforme o treino, terminando com o ensaio do primeiro exercício; descanso cronometrado e tempo extra para trocar as anilhas.
 - **Corda** e **Corda e shadow** (com combos falados), em blocos que crescem a cada semana.
 - **Mobilidade** (10 min), **Alongamento** (7 min) e **Flexibilidade** (16 min) guiados, com troca de lado automática.
-- **Biblioteca de exercícios** com animação em 3D, passo a passo, erros comuns e respiração.
+- **Biblioteca de exercícios** com animação em 3D (músculo destacado, seta do movimento, barra de ritmo e outro ângulo), passo a passo, erros comuns e respiração.
 - **Fases** automáticas em 12 semanas, com semana leve a cada 4.
 - **Histórico e evolução** das cargas, salvos na própria TV.
 - **Treino em andamento salvo**: dá para ver um vídeo no YouTube, voltar e continuar de onde parou.
