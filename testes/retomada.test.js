@@ -142,6 +142,40 @@ describe('Retomada: a sessão volta na mesma etapa', () => {
   });
 });
 
+/* aqui o app não recebe o aviso de página fechada: só vale o que ele já tinha salvado durante o treino */
+describe('Retomada: TV desligada sem aviso', () => {
+  test('força: volta na mesma etapa, com o que já foi feito', () => {
+    let app = iniciarForca(abrir(), 'u1').avancar(10 * SEG).clicar('#add').avancar(SEG).fecharEReabrir(9 * SEG, 'queda');
+    conferir('Tempo restante do aquecimento com +30 s, aos 20 s, após a queda', app.segundos(), 370);
+
+    app = noDescanso().avancar(20 * SEG).fecharEReabrir(30 * SEG, 'queda');
+    conferir('Descanso após a queda', [app.situacao(), app.segundos()], [`Superior A: descanso antes de ${app.nome('floor')}, série 3 de 4`, 40]);
+    conferir('Séries registradas após a queda no descanso [carga, repetições]', registradas(app), FEITAS);
+
+    app = app.avancar(SEG).clicar('#skip').avancar(SEG).clicar('#rp').fecharEReabrir(30 * SEG, 'queda');
+    conferir('Série após a queda', app.situacao(), `Superior A: ${app.nome('floor')}, série 3 de 4`);
+    conferir('Repetições ajustadas antes da queda na série', app.ler('#rn'), '10');
+  });
+
+  test('força: ver o vídeo no meio de uma série longa conta como uso recente', () => {
+    const app = noDescanso().avancar(SEG).clicar('#skip').avancar(25 * MIN).clicar('#how').clicar('#yt').fecharEReabrir(5 * MIN, 'queda');
+    conferir('Série de 25 min reaberta 5 min depois de abrir o vídeo', app.situacao(), `Superior A: ${app.nome('floor')}, série 3 de 4`);
+  });
+
+  /* a etapa de 45 s é interrompida com 23 s restantes */
+  const parado = () => iniciarIntervalo(abrir(), 'mob').avancar(SEG).clicar('#sk').avancar(22 * SEG);
+  for (const [caso, fechar, restante] of [
+    ['queda com o tempo correndo: perde no máximo 5 s', app => app.fecharEReabrir(MIN, 'queda'), 25],
+    ['queda em pausa', app => app.clicar('#pp').fecharEReabrir(MIN, 'queda'), 23],
+    ['queda na pergunta Sair do treino?', app => app.clicar('#bk').fecharEReabrir(MIN, 'queda'), 23],
+    ['app em segundo plano e depois encerrado', app => app.fecharEReabrir(MIN, 'segundo plano'), 23],
+    ['página fechada', app => app.fecharEReabrir(MIN), 23],
+  ]) test(`intervalo, ${caso}`, () => {
+    const app = fechar(parado());
+    conferir(`Mobilidade reaberta, ${caso}`, [app.situacao(), app.segundos()], [`Mobilidade: ${app.nome('thread')} · Lado direito (pausado)`, restante]);
+  });
+});
+
 describe('Retomada: idade da sessão', () => {
   const FORCA = ['força', 'Superior A', forca, app => `Superior A: ${app.nome('srow')}, série 2 de 3`];
   const INTERVALO = ['intervalo', 'Mobilidade', intervalo, app => `Mobilidade: ${app.nome('downdog')} (pausado)`];

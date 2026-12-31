@@ -244,9 +244,12 @@ class App {
     if (parado) throw new Error(`Clique em ${s} ignorado: a tela do treino só aceita cliques 600 ms depois de desenhada. Avance o relógio antes. Tela atual: ${this.situacao()}`);
     return this;
   }
-  /* fecha a página (o app salva a sessão), deixa o tempo passar e abre de novo com o mesmo armazenamento */
-  fecharEReabrir(ms) {
-    this.rodar('fechar', () => this.disparar('pagehide', { type: 'pagehide' }));
+  /* fecha o app, deixa o tempo passar e abre de novo com o mesmo armazenamento. O jeito de fechar decide o que o app fica sabendo:
+     'pagina' avisa que a página fechou, 'segundo plano' avisa que ela saiu da tela, 'queda' não avisa nada (TV fora da tomada) */
+  fecharEReabrir(ms, jeito = 'pagina') {
+    if (jeito === 'pagina') this.rodar('fechar', () => this.disparar('pagehide', { type: 'pagehide' }));
+    else if (jeito === 'segundo plano') this.rodar('ir para segundo plano', () => { this.documento.visibilityState = 'hidden'; this.disparar('visibilitychange', { type: 'visibilitychange' }); });
+    else if (jeito !== 'queda') throw new Error(`Jeito de fechar desconhecido: ${jeito}`);
     this.fechado = true;
     return new App({ agora: this.relogio.agora + ms, dados: this.dados, ...this.opcoes });
   }
