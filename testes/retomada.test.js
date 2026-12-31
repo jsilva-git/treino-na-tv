@@ -18,6 +18,12 @@ function noDescanso(agora = semana(2)) {
   app.avancar(SEG).clicar('#skip').avancar(SEG).clicar('#ok');
   return app;
 }
+/* Superior A na semana 1 ou na versão curta: quatro séries feitas, na 1ª do desenvolvimento */
+function noDesenvolvimento(app) {
+  app.clicar('#start').avancar(SEG).clicar('#skip');
+  for (let i = 0; i < 4; i++) app.avancar(SEG).clicar('#ok').avancar(SEG).clicar('#skip');
+  return app;
+}
 const FEITAS = { floor: [[12, 10], [12, 9]], srow: [[0, 12], [0, 12]] };
 
 describe('Retomada: a sessão volta na mesma etapa', () => {
@@ -32,6 +38,11 @@ describe('Retomada: a sessão volta na mesma etapa', () => {
     conferir('Aquecimento que acabou com o app fechado', app.situacao(), `Superior A: ${app.nome('floor')}, série 1 de 4`);
   });
 
+  test('aquecimento com +30 s: não volta à etapa anterior ao reabrir', () => {
+    const app = iniciarForca(abrir(), 'u1').avancar(61 * SEG).clicar('#add').fecharEReabrir(5 * SEG);
+    conferir('Aquecimento com +30 s, reaberto aos 66 s', app.situacao(), `Superior A: aquecimento 2 de 6 (${app.nome('shoulders')})`);
+  });
+
   test('série: volta na mesma série, com as cargas e repetições já registradas', () => {
     let app = noDescanso();
     app.avancar(91 * SEG);
@@ -43,8 +54,42 @@ describe('Retomada: a sessão volta na mesma etapa', () => {
     conferir('Séries registradas ao continuar', registradas(app), { ...FEITAS, floor: [...FEITAS.floor, [12, 9]] });
   });
 
-  /* os dois últimos fecham antes da meia-noite e reabrem depois; o de domingo vai da semana 2 para a 3 */
-  for (const [quando, agora] of [['segunda de manhã', semana(2)], ['sábado perto da meia-noite', semana(2, 6, 23, 59, 25)], ['domingo virando segunda', semana(2, 7, 23, 59, 25)]]) {
+  test('versão curta: volta no mesmo exercício e continua curta', () => {
+    let app = noDesenvolvimento(abrir().clicar('#w-u1').clicar('#sh'));
+    const tela = `Superior A: ${app.nome('press')}, série 1 de 2`;
+    conferir('Versão curta antes de fechar', app.situacao(), tela);
+    app = app.fecharEReabrir(30 * SEG);
+    conferir('Versão curta reaberta', app.situacao(), tela);
+    for (let i = 0; i < 3; i++) app.avancar(SEG).clicar('#ok').avancar(SEG).clicar('#skip');
+    conferir('Última série da versão curta reaberta', app.situacao(), `Superior A: ${app.nome('row1')}, série 2 de 2`);
+  });
+
+  test('exercício pulado: continua pulado ao reabrir na série e no descanso', () => {
+    let app = iniciarForca(abrir(), 'u1');
+    app.avancar(SEG).clicar('#skip').avancar(SEG).clicar('#ok').avancar(SEG).clicar('#skip').avancar(SEG).clicar('#nxe');
+    app = app.fecharEReabrir(30 * SEG);
+    conferir('Série reaberta com a remada pulada', app.situacao(), `Superior A: ${app.nome('floor')}, série 2 de 4`);
+    app.avancar(SEG).clicar('#ok');
+    conferir('Descanso depois de reabrir com a remada pulada', app.situacao(), `Superior A: descanso antes de ${app.nome('floor')}, série 3 de 4`);
+    app = app.fecharEReabrir(5 * SEG);
+    conferir('Descanso reaberto com a remada pulada', app.situacao(), `Superior A: descanso antes de ${app.nome('floor')}, série 3 de 4`);
+  });
+
+  test('semana 1: volta no mesmo exercício ao reabrir no mesmo dia', () => {
+    const app = noDesenvolvimento(abrir({ agora: semana(1) }).clicar('#w-u1')).fecharEReabrir(12 * MIN);
+    conferir('Superior A da semana 1 reaberto', app.situacao(), `Superior A: ${app.nome('press')}, série 1 de 2`);
+  });
+
+  test('sessão reaberta e salva entra inteira no histórico', () => {
+    const app = noDescanso().fecharEReabrir(10 * MIN).avancar(SEG).clicar('#bk').avancar(SEG);
+    conferir('Aviso ao sair da sessão reaberta', app.ler('p.lab'), 'Você já fez 4 séries.');
+    const { d, ...sessao } = app.clicar('#sv').ultimo('hist');
+    conferir('Histórico da sessão de força reaberta (n = treino, m = minutos, s = séries, p = fase)', sessao, { n: 'Superior A', m: 10, s: 4, p: 'Fase 1' });
+    conferir('Séries por exercício da sessão reaberta', app.ultimo('vol').v || app.ultimo('vol'), { floor: 2, srow: 2 });
+  });
+
+  /* os dois últimos fecham antes da meia-noite e reabrem depois; o de domingo vai da semana 3 para a 4, que é leve e tem menos séries */
+  for (const [quando, agora] of [['segunda de manhã', semana(2)], ['sábado perto da meia-noite', semana(2, 6, 23, 59, 25)], ['domingo virando segunda', semana(3, 7, 23, 59, 25)]]) {
     test(`descanso: desconta o tempo fechado (${quando})`, () => {
       let app = noDescanso(agora);
       conferir('Descanso ao começar', app.segundos(), 90);
@@ -85,6 +130,15 @@ describe('Retomada: a sessão volta na mesma etapa', () => {
     conferir('Tempo restante com o intervalo reaberto e ainda pausado', app.segundos(), 20);
     app.clicar('#pp').avancar(5 * SEG);
     conferir('Intervalo ao continuar', [app.situacao(), app.segundos()], [etapa, 15]);
+    while (app.$('#sk')) app.avancar(SEG).clicar('#sk');
+    conferir('Minutos no histórico do intervalo reaberto', app.ultimo('hist').m || app.ultimo('hist'), 12);
+  });
+
+  test('intervalo na virada da semana 3 para a 4: mantém a fase em que começou', () => {
+    let app = iniciarIntervalo(abrir({ agora: semana(3, 7, 23, 55) }), 'sab');
+    for (let i = 0; i < 9; i++) app.avancar(SEG).clicar('#sk');
+    app = app.fecharEReabrir(10 * MIN);
+    conferir('Corda e shadow de domingo reaberto na segunda', app.situacao(), 'Corda e shadow: Shadow boxing · Round 1 de 4 (pausado)');
   });
 });
 
@@ -159,33 +213,25 @@ describe('Retomada: sessões corrompidas', () => {
 });
 
 /* Defeitos que já existem no app. Cada teste descreve o comportamento correto e falha até o app ser corrigido;
-   a marca todo mantém a falha visível sem reprovar o conjunto. Ao corrigir o app, retire a marca. */
+   a marca todo mantém a falha visível sem reprovar o conjunto. Ao corrigir o app, retire a marca.
+   Aqui só entra o defeito: o que já funciona precisa de teste normal acima, porque uma falha aqui não reprova. */
 describe('Retomada: pendências conhecidas', () => {
   const agora = semana(2);
 
   test('virada da semana 1 para a 2: a força volta no mesmo exercício', { todo: 'a sessão guarda só a posição, e o número de séries muda na segunda-feira da semana 2' }, () => {
-    const domingo = semana(1, 7, 23, 50);
-    let app = iniciarForca(abrir({ agora: domingo }), 'u1').avancar(SEG).clicar('#skip');
-    for (let i = 0; i < 4; i++) app.avancar(SEG).clicar('#ok').avancar(SEG).clicar('#skip');
-    conferir('Domingo da semana 1, antes de fechar', app.situacao(), `Superior A: ${app.nome('press')}, série 1 de 2`);
-    app = app.fecharEReabrir(12 * MIN);
+    const app = noDesenvolvimento(abrir({ agora: semana(1, 7, 23, 50) }).clicar('#w-u1')).fecharEReabrir(12 * MIN);
     conferir('Segunda da semana 2, exercício ao reabrir', app.ler('h2'), app.nome('press'));
   });
 
   test('versão curta sem o campo short: não retoma em outro exercício', { todo: 'sem short, a mesma posição passa a apontar para a lista completa' }, () => {
-    const sessao = forca(agora, { p: 4, short: true, done: 4 });
-    const app = abrir({ agora, sessao });
-    conferir('Versão curta com o campo short', app.ler('h2'), app.nome('press'));
+    const sessao = forca(agora, { p: 4, done: 4 });
     delete sessao.short;
-    const semCampo = abrir({ agora, sessao }).situacao();
-    if (!semCampo.includes(app.nome('press'))) conferir('Versão curta sem o campo short', semCampo, SEM_CONTINUAR);
+    const app = abrir({ agora, sessao });
+    if (app.ler('h2') !== app.nome('press')) conferir('Versão curta sem o campo short', app.situacao(), SEM_CONTINUAR);
   });
 
   test('exercício pulado com o campo skip corrompido: não volta para o exercício pulado', { todo: 'skip inválido vira lista vazia, e o exercício pulado reaparece' }, () => {
-    const sessao = forca(agora, { p: 2, skip: [1], mode: 'rest', end: agora + MIN, done: 2 });
-    let app = abrir({ agora, sessao });
-    conferir('Descanso com a remada pulada', app.situacao(), `Superior A: descanso antes de ${app.nome('floor')}, série 3 de 4`);
-    app = abrir({ agora, sessao: { ...sessao, skip: 'x' } });
+    const app = abrir({ agora, sessao: forca(agora, { p: 2, skip: 'x', mode: 'rest', end: agora + MIN, done: 2 }) });
     if (app.ler('h2') !== app.nome('floor')) conferir('Descanso com o campo skip em texto', app.situacao(), SEM_CONTINUAR);
   });
 

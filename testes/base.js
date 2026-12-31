@@ -250,6 +250,8 @@ class App {
     this.fechado = true;
     return new App({ agora: this.relogio.agora + ms, dados: this.dados, ...this.opcoes });
   }
+  /* registro mais recente de uma lista gravada pelo app (hist, vol) */
+  ultimo(chave) { return JSON.parse(this.dados['tv:' + chave] || '[]')[0] || 'nenhum registro'; }
   nome(id) { const e = this.interno.EX[id]; if (!e) throw new Error(`O exercício "${id}", citado no teste, não existe mais na biblioteca.`); return e.n; }
 
   /* ---------- leitura da tela, em texto ---------- */
@@ -262,7 +264,7 @@ class App {
     if (st && this.$('#sk')) return `${t}: ${rotulo === ex ? ex : ex + ' · ' + rotulo}${this.ler('#st .ring').includes('Pausado') ? ' (pausado)' : ''}`;
     if (st && this.$('#ok')) return `${t}: ${ex}, ${rotulo.toLowerCase()}`;
     if (st && this.$('#skip')) return /^Aquecimento/.test(rotulo) ? `${t}: ${rotulo.toLowerCase()} (${ex})` : `${t}: ${rotulo.toLowerCase()} antes de ${ex}, ${/série \d+ de \d+/.exec(st.textContent)[0]}`;
-    return `tela "${t}"`;
+    return `tela "${t || ex}"`;
   }
   /* segundos mostrados no cronômetro do anel */
   segundos() { const m = /^(\d+):(\d\d)$/.exec(this.ler('#cd')); return m ? +m[1] * 60 + +m[2] : `sem cronômetro (${this.situacao()})`; }
