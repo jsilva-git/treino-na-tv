@@ -46,7 +46,10 @@ const ease=u=>u*u*u*(10+u*(6*u-15));
 /* como lerp, mas o pé que troca de lugar sai do chão */
 const between=(a,b,u)=>{const o=lerp(a,b,u);for(const k of['K1','K2'])if(a[k]&&b[k]&&Math.abs(a[k][0]-b[k][0])>20)o[k][1]-=Math.sin(Math.PI*u)*11;if(a.bow&&a.W1)o.W1[2]+=Math.sin(Math.PI*u)*a.bow;return o};
 /* passa pelos quadros sem parar neles (movimentos circulares) */
-const spline=(a,b,c,d,u)=>{const o=lerp(b,c,u);for(const k in o)if(typeof o[k]==='number'&&k!=='pl')o[k]=.5*(2*b[k]+(c[k]-a[k])*u+(2*a[k]-5*b[k]+4*c[k]-d[k])*u*u+(3*b[k]-a[k]-3*c[k]+d[k])*u*u*u);return o};
+const curve=(a,b,c,d,u)=>.5*(2*b+(c-a)*u+(2*a-5*b+4*c-d)*u*u+(3*b-a-3*c+d)*u*u*u);
+const spline=(a,b,c,d,u)=>{const o=lerp(b,c,u);for(const k in o)if(typeof o[k]==='number'&&k!=='pl')o[k]=curve(a[k],b[k],c[k],d[k],u);else if(Array.isArray(o[k])&&a[k]&&c[k]&&d[k])o[k]=b[k].map((v,j)=>curve(a[k][j],v,c[k][j],d[k][j],u));return o};
+/* pose entre o quadro i e o seguinte em exercício de movimento contínuo (cy:2) */
+const flow=(f,i,u)=>{const n=f.length;return spline(f[(i+n-1)%n][0],f[i][0],f[(i+1)%n][0],f[(i+2)%n][0],u)};
 /* câmera: yaw 0 = de lado, 90 = de frente; levemente de cima */
 const PIT=.24;
 const camera=y=>{const c=Math.cos(rad(y)),s=Math.sin(rad(y));return v=>{const x=v[0]-120,d=v[2]*c+x*s;return[120+x*c-v[2]*s,v[1]+d*PIT,d]}};
@@ -62,6 +65,10 @@ const QUAD={pl:0,hx:100,hy:151,t:73,...LEG(0,-90),fd1:180,fd2:180,...ARM(0,0,0)}
 const STAND=LEG(0,0,6);
 /* afundo: q = perna que dá o passo */
 const LUN0=q=>({...ARM(0,0,8),pl:0,hx:100,hy:119.5,['K'+q]:[99,184,q===1?8:-8],['K'+(3-q)]:[99,184,q===1?-8:8]}),LUN1=q=>({...ARM(0,0,8),t:6,pl:0,hx:135,hy:143,['K'+q]:[163,184,q===1?8:-8],['K'+(3-q)]:[97,180,q===1?-8:8],['fd'+(3-q)]:75});
+/* giro em pé: g = graus para a esquerda; mãos e cotovelos giram junto com o peito */
+const TURN=g=>{const c=Math.cos(rad(g)),s=Math.sin(rad(g)),r=(f,d,z)=>[f*c+z*s,d,z*c-f*s];return{pl:0,hx:118,hy:121,...FEET(120,184,15),ro:g/2,tw:g/2,H1:r(36,8,3),H2:r(36,8,-3),ap1:r(-.2,.6,1),ap2:r(-.2,.6,-1)}};
+/* passada para trás: q = perna que recua */
+const REV0=q=>({...ARM(0,4,8),pl:0,hx:133,hy:119.5,['K'+q]:[132,184,q===1?8:-8],['K'+(3-q)]:[132,184,q===1?-8:8]}),REV1=q=>({...ARM(174,178,8),pl:0,hx:105,hy:143,['K'+q]:[67,180,q===1?8:-8],['K'+(3-q)]:[132,184,q===1?-8:8],['fd'+q]:75});
 const HGE={t:62,...LEG(28,-14,8)};
 
 const ANIM={
@@ -108,7 +115,19 @@ const ANIM={
  quadst:{y:20,pr:{door:166},f:[F({pl:2,ax:120,th1:-6,sh1:-150,fd1:160,g1:1,ap1:[-1,.2,.4],ua2:80,fa2:82,ub2:0},.8,1.4,'Calcanhar em direção ao glúteo'),F({pl:2,ax:120,t:-3,th1:-12,sh1:-166,fd1:160,g1:1,ap1:[-1,.2,.4],ua2:80,fa2:82,ub2:0},1.8,1.4,'Joelhos juntos, segure')]},
  fig4:{y:42,pr:{mat:1},f:[F({...SUP,K1:[166,145,-8],kp1:[.2,-.3,1],fd1:-60,...WALL(148,160,10)},.6,1.8,'Puxe a coxa em direção ao peito'),F({...SUP,th2:186,sh2:85,K1:[148,140,-8],kp1:[.2,-.3,1],fd1:-60,W1:[140,156,-2],W2:[140,156,-14]},2,1.8,'Segure com a cabeça no chão')]},
  calfw:{y:26,pr:{door:178},f:[F({ax:90,t:18,th1:-22,sh1:-22,th2:25,sh2:-8,...ARM(75,82,2)},.6,1.6,'Leve o quadril à parede'),F({ax:90,t:22,th1:-28,sh1:-28,th2:40,sh2:-16,...ARM(66,92,2)},2,1.6,'Calcanhar de trás no chão')]},
- breath:{y:64,pr:{},f:[F({...STAND,...ARM(0,0,8,4)},.4,4,'Inspire subindo os braços'),F({...STAND,...ARM(0,0,164,172)},.4,6,'Solte o ar descendo')]}
+ breath:{y:64,pr:{},f:[F({...STAND,...ARM(0,0,8,4)},.4,4,'Inspire subindo os braços'),F({...STAND,...ARM(0,0,164,172)},.4,6,'Solte o ar descendo')]},
+ thread:{y:40,cy:2,pr:{mat:1},f:[[98,62,[122,182,-36]],[84,15,[148,172,38]],[74,-35,[148,126,50]],[72,-72,[143,80,10]],[74,-35,[148,126,50]],[84,15,[148,172,38]]].map(([t,tw,W1],i)=>F({...QUAD,t,tw,W1,W2:[150,184,-14],ap1:[-.3,.2,1],ap2:[-.6,.2,-1]},0,[1,.7,.9,.9,.7,1][i],i<3?'Abra o braço para o teto':'Passe o braço por baixo do peito'))},
+ hipcirc:{y:62,cy:2,pr:{mat:1},f:[[44,16,-84],[12,74,-88],[-36,44,-102],[-14,8,-96]].map(([th1,tb1,sh1],i)=>F({...QUAD,th1,tb1,sh1},0,1,i<2?'Abra o joelho e leve para trás':'Traga o joelho para a frente'))},
+ downdog:{y:28,cy:2,pr:{mat:1},f:[[99,153.5,70.5,38,175,80],[83,133,97,34.5,177.5,58],[69,129,128,31,179.5,36],[83,133,97,34.5,177.5,58]].map(([hx,hy,t,x,y,fd],i)=>F({pl:0,hx,hy,t,...FEET(x,y,8),fd1:fd,fd2:fd,...WALL(143,184,16)},0,.9,i<2?'Empurre o chão e suba o quadril':'Volte à prancha'))},
+ hugs:{y:64,pr:{},f:[0,1].map(q=>[F({...STAND,ua1:q?80:98,fa1:q?80:98,ua2:q?98:80,fa2:q?98:80,ub1:-20,ub2:-20,fb1:-108,fb2:-108},.1,1.3,'Abra bem os braços'),F({...STAND,t:-3,...ARM(90,90,96,100)},.1,1.3,'Abrace e troque o braço de cima')]).reduce((a,b)=>a.concat(b),[])},
+ turns:{y:50,cy:2,pr:{},f:[[0,'Gire para a esquerda'],[52,'Volte e gire para a direita'],[0,'Volte e gire para a direita'],[-52,'Gire para a esquerda']].map(([g,c])=>F(TURN(g),0,.9,c))},
+ kneewall:{y:26,pr:{door:178},f:[F({pl:0,hx:130,hy:127,t:10,K1:[153,184,8],K2:[101,178,-9],fd2:45,...WALL(176,98,13)},.1,1.3,'Leve o joelho em direção à parede'),F({pl:0,hx:148,hy:137,t:4,K1:[153,184,8],K2:[101,178,-9],fd2:45,...WALL(176,98,13)},.2,1.3,'Volte sem tirar o calcanhar do chão')]},
+ revlunge:{y:30,pr:{},f:[1,2].map(q=>[F(REV0(q),.1,1.3,q===1?'Passo para trás e braços ao alto':'Troque a perna'),F(REV1(q),.2,1.1,'Empurre o chão e volte'),F(REV0(q),.05,0,'')]).reduce((a,b)=>a.concat(b),[])},
+ hipopen:{y:52,cy:2,pr:{seat:[112,44,154,-62,-30,-1]},f:[[0,9,0,'Suba o joelho à frente'],[92,13,4,'Abra o joelho para o lado'],[84,66,2,'Desça o pé']].map(([th1,tb1,sh1,c])=>F({pl:2,ax:104,th1,tb1,sh1,W2:[114,95,-36],ua1:0,ub1:30,fb1:-40,fa1:20},0,1.1,c))},
+ walllat:{y:26,pr:{door:178},f:[F({pl:0,hx:104,hy:120,t:46,...FEET(98,184,8),...WALL(176,108,14)},.6,1.8,'Leve o quadril para trás'),F({pl:0,hx:86,hy:122.5,t:85,...FEET(96,184,8),...WALL(176,108,14)},2.4,1.8,'Afunde o peito entre os braços')]},
+ child:{y:30,pr:{mat:1},f:[F({pl:0,hx:93,hy:157.5,t:84,...LEG(28,-90,25,-20),fd1:180,fd2:180,...WALL(172,184,14)},.5,1.8,'Leve o quadril aos calcanhares'),F({pl:0,hx:81,hy:169,t:97,...LEG(61,-90,25,-20),fd1:180,fd2:180,...WALL(172,184,14)},2.6,1.8,'Respire e solte as costas')]},
+ openbook:{y:54,pr:{mat:1},f:[0,1].map(q=>F({pl:0,hx:92,hy:172,hz:-8,t:87,ro:-90,tw:q?-80:0,hd:25,...LEG(80,-90),tb1:82,tb2:-82,fd1:180,fd2:180,ua1:180,fa1:180,ub1:q?-108:114,fb1:q?-114:118,ua2:90,fa2:90,ub2:-86,fb2:-86},q?2.4:.5,2,q?'Respire e volte devagar':'Abra o braço de cima para trás'))},
+ legup:{y:34,pr:{mat:1},f:[F({...SUP,th1:196,sh1:100,fd1:-90,W1:[145,160,16],W2:[145,160,1]},.5,1.8,'Estique o joelho para o teto'),F({...SUP,th1:196,sh1:188,fd1:-180,W1:[145,160,16],W2:[145,160,1]},2.4,1.8,'Segure e dobre devagar')]}
 };
 
 /* cada peça tem profundidade própria; a ordem de desenho muda conforme o movimento */
@@ -121,8 +140,8 @@ function disc(c,ax,r,cam){
  return poly(a,1);
 }
 function boxSVG(b,cam){
- const[x,y,w,h,z0,z1]=b,c=(a,e,z)=>cam([a,e,z]),f=(k,a)=>`<path class="${k}" d="${line(a)}Z"/>`;
- return f('prop',[c(x,y,z0),c(x+w,y,z0),c(x+w,y,z1),c(x,y,z1)])+f('prop2',[c(x,y,z1),c(x+w,y,z1),c(x+w,y+h,z1),c(x,y+h,z1)])+f('prop3',[c(x+w,y,z0),c(x+w,y,z1),c(x+w,y+h,z1),c(x+w,y+h,z0)]);
+ const[x,y,w,h,z0,z1]=b,c=(a,e,z)=>cam([a,e,z]),X=c(1,0,0)[2]<c(0,0,0)[2]?x:x+w,f=(k,a)=>`<path class="${k}" d="${line(a)}Z"/>`;
+ return f('prop',[c(x,y,z0),c(x+w,y,z0),c(x+w,y,z1),c(x,y,z1)])+f('prop2',[c(x,y,z1),c(x+w,y,z1),c(x+w,y+h,z1),c(x,y+h,z1)])+f('prop3',[c(X,y,z0),c(X,y,z1),c(X,y+h,z1),c(X,y+h,z0)]);
 }
 function propsSVG(pr,cam){
  let s='';
@@ -137,7 +156,8 @@ function propsSVG(pr,cam){
 }
 /* músculos em destaque: o 1º é o principal; número = só aquele lado; 's' = alongamento */
 const MU={goblet:'quad glute',floor:'chest tri',row1:'back1 bi1',rdl:'ham glute',press:'delt tri',plank:'core',row2:'back rdelt',pullover:'back chest',rfly:'rdelt mid',facepull:'rdelt mid',curl:'bi',tri:'tri',pushup:'chest tri',lraise:'delt',bbrow:'back bi',gbridge:'glute ham',bridge:'glute',swing:'glute ham',srow:'back bi',bpd:'back mid',sidep:'obl1',bulg:'quad1 glute1',lunge:'quad glute',calf:'calf1',deadbug:'core',apart:'rdelt mid',rope:'calf',shoulders:'delt',
- pec:'s chest',cossack:'s add',adduct:'s add',deepsq:'s add',hams:'s ham1',legswing:'s ham1',hipflex:'s hipf2 quad2',quadst:'s quad1',fig4:'s glute1',calfw:'s calf1',n9090:'s glute1',wgs:'s hipf2'};
+ pec:'s chest',cossack:'s add',adduct:'s add',deepsq:'s add',hams:'s ham1',legswing:'s ham1',hipflex:'s hipf2 quad2',quadst:'s quad1',fig4:'s glute1',calfw:'s calf1',n9090:'s glute1',wgs:'s hipf2',
+ thread:'s rdelt1',hipcirc:'glute1',downdog:'s back delt ham',hugs:'s chest delt',turns:'obl',kneewall:'s calf1',revlunge:'quad glute',hipopen:'hipf1',walllat:'s back delt',child:'s back',openbook:'s chest1 mid',legup:'s ham1 calf1'};
 /* cápsula: dois círculos ligados pelas tangentes */
 function cap(a,b,ra,rb,cam){
  const p=cam(a),q=cam(b),dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy);
@@ -249,13 +269,14 @@ function parts(a,p,tau){
  return o;
 }
 /* ponto que mais se move em cada fase: vira a seta que mostra o caminho */
-const TP={goblet:'hip',bulg:'hip',lunge:'step',gbridge:'bar',bbrow:'bar',bridge:'hip',cossack:'hip',row1:'h1',calf:'hd',hipflex:'h2',wgs:'h1',hams:'hd',adduct:'hd',n9090:'hd',deadbug:'far',calfw:'hip',quadst:'',plank:'',sidep:'',deepsq:'',rope:'',shadow:'',breath:'both',shoulders:'h1',hips:'',catcow:'',pec:'h1',rdl:'back',legswing:'f1',swing:'mid',tri:'mid',pullover:'mid'};
+const TP={goblet:'hip',bulg:'hip',lunge:'step',gbridge:'bar',bbrow:'bar',bridge:'hip',cossack:'hip',row1:'h1',calf:'hd',hipflex:'h2',wgs:'h1',hams:'hd',adduct:'hd',n9090:'hd',deadbug:'far',calfw:'hip',quadst:'',plank:'',sidep:'',deepsq:'',rope:'',shadow:'',breath:'both',shoulders:'h1',hips:'',catcow:'',pec:'h1',rdl:'back',legswing:'f1',swing:'mid',tri:'mid',pullover:'mid',
+ thread:'h1',hipcirc:'k1',downdog:'hip',turns:'mid',kneewall:'k1',revlunge:'step',hipopen:'k1',walllat:'hip',child:'hip',openbook:'h1',legup:'f1'};
 function trail(a,i){
  a.tr=a.tr||{};if(a.tr[i])return a.tr[i];
  const k=TP[a.id]==null?'both':TP[a.id],A=a.f[i],N=a.f[(i+1)%a.f.length],cam=camera(a.y),out=[],K=24;
- const pick={back:s=>add(s.hip,[-12,0,0]),hip:s=>add(s.hip,mul(s.fw,-13)),bar:s=>add(a.pr.bar==='hip'?add(s.hip,mul(s.fw,11)):mix(s.a1[2],s.a2[2],.5),[0,0,54]),mid:s=>mix(s.a1[2],s.a2[2],.5),hd:s=>add(s.head,mul(s.hv,14)),h1:s=>s.a1[2],h2:s=>s.a2[2],f1:s=>s.l1[2],f2:s=>s.l2[2]};
+ const pick={back:s=>add(s.hip,[-12,0,0]),hip:s=>add(s.hip,mul(s.fw,-13)),bar:s=>add(a.pr.bar==='hip'?add(s.hip,mul(s.fw,11)):mix(s.a1[2],s.a2[2],.5),[0,0,54]),mid:s=>mix(s.a1[2],s.a2[2],.5),hd:s=>add(s.head,mul(s.hv,14)),h1:s=>s.a1[2],h2:s=>s.a2[2],f1:s=>s.l1[2],f2:s=>s.l2[2],k1:s=>s.l1[1]};
  const ks=!k||!A[2]?[]:k==='both'?['h1','h2']:k==='step'?[i<3?'f1':'f2']:k==='far'?['h1','h2','f1','f2']:[k];
- for(const q of ks){const P=[];for(let j=0;j<=K;j++)P.push(cam(pick[q](solve(between(A[0],N[0],j/K)))));if(q==='back')for(let j=K;j>=0;j--)P[j]=[P[0][0]+(P[j][0]-P[0][0])*2.4-5,P[0][1]+(P[j][1]-P[0][1])*2.4];let L=0;for(let j=1;j<=K;j++)L+=Math.hypot(P[j][0]-P[j-1][0],P[j][1]-P[j-1][1]);if(L>=9)out.push(P)}
+ for(const q of ks){const P=[];for(let j=0;j<=K;j++)P.push(cam(pick[q](solve(a.cy===2?flow(a.f,i,j/K):between(A[0],N[0],j/K)))));if(q==='back')for(let j=K;j>=0;j--)P[j]=[P[0][0]+(P[j][0]-P[0][0])*2.4-5,P[0][1]+(P[j][1]-P[0][1])*2.4];let L=0;for(let j=1;j<=K;j++)L+=Math.hypot(P[j][0]-P[j-1][0],P[j][1]-P[j-1][1]);if(L>=9)out.push(P)}
  return a.tr[i]=out;
 }
 /* enquadra cada exercício pelo espaço que ele ocupa */
@@ -295,7 +316,7 @@ function poseAt(a,tau){
  if(!tot)return[fr[0][0],fr[0][3],0,0,0];
  let t=tau%tot;
  for(let i=0;i<n;i++){const[p,h,m,c]=fr[i];if(t<h)return[p,c,0,i,t];t-=h;
-  if(t<m){const u=t/m,q=fr[(i+1)%n][0];return[a.cy===1?lerp(p,q,u):a.cy===2?spline(fr[(i+n-1)%n][0],p,q,fr[(i+2)%n][0],u):between(p,q,ease(u)),c,u,i,t+h]}t-=m}
+  if(t<m){const u=t/m,q=fr[(i+1)%n][0];return[a.cy===1?lerp(p,q,u):a.cy===2?flow(fr,i,u):between(p,q,ease(u)),c,u,i,t+h]}t-=m}
  return[fr[0][0],fr[0][3],0,0,0];
 }
 /* cores: [preenchimento, contorno, espessura, preenchimento do lado de trás, contorno do lado de trás] */
@@ -332,7 +353,7 @@ function draw(f,[p,cap,u,i,te],tau){
  if(f.live&&!f.a.cy)p=Object.assign({},p,{sp:p.sp+Math.sin(tau*1.9)*.55,hd:p.hd+Math.sin(tau*1.9+.6)*.8});
  const P0=parts(f.a,p,tau),sh=P0.sh,R=order(P0,f.ord),L=R[1],c=f.cx;f.ord=R[0];
  if(f.live&&i>=0){
-  const e=ease(u),al=Math.max(0,Math.min(1,(.88-e)/.14))*Math.min(1,te/.25);
+  const e=f.a.cy===2?u:ease(u),al=Math.max(0,Math.min(1,(.88-e)/.14))*Math.min(1,te/.25);
   if(al>0)trail(f.a,i).forEach(P=>{const K=P.length-1,x=e*K,k=Math.min(K-1,Math.floor(x)),w=x-k,h=[P[k][0]+(P[k+1][0]-P[k][0])*w,P[k][1]+(P[k+1][1]-P[k][1])*w],Q=poly([h].concat(P.slice(k+1))),z=P[K];
    let b=K-1;while(b>0&&Math.hypot(z[0]-P[b][0],z[1]-P[b][1])<5)b--;
    const g=Math.atan2(z[1]-P[b][1],z[0]-P[b][0]),pt=(d,s)=>[z[0]+Math.cos(g+s)*d,z[1]+Math.sin(g+s)*d];
@@ -503,15 +524,51 @@ const MX={
  hipflex:{n:'Flexor do quadril ajoelhado',m:['Frente do quadril da perna de trás','Quadríceps'],tp:'45 s por lado',
   c:['Ajoelhe com um joelho na manta e o outro pé à frente, os dois joelhos a 90°.','Contraia o glúteo da perna de trás e encaixe o quadril, sem arquear a lombar.','Leve o quadril um pouco à frente até sentir a frente do quadril de trás alongar.','Para intensificar, levante o braço do lado da perna de trás.'],
   e:['Arquear a lombar em vez de encaixar o quadril','Soltar o glúteo','Joelho da frente passando muito da ponta do pé'],r:'Respire fundo e solte devagar.'},
- quadst:{n:'Quadríceps em pé',m:['Frente da coxa','Frente do quadril'],tp:'30 s por lado',
-  c:['Apoie uma mão na parede para equilíbrio.','Dobre um joelho e segure o peito do pé atrás com a mão do mesmo lado.','Mantenha os joelhos juntos, apontando para o chão.','Encaixe o quadril levemente à frente e segure.'],
+ quadst:{n:'Quadríceps em pé',m:['Frente da coxa','Frente do quadril'],tp:'30 a 40 s por lado',
+  c:['Apoie uma mão na parede para equilíbrio. O lado anunciado é o da perna dobrada.','Dobre esse joelho e segure o peito do pé atrás com a mão do mesmo lado.','Mantenha os joelhos juntos, apontando para o chão.','Encaixe o quadril levemente à frente e segure.'],
   e:['Joelho abrindo para o lado','Arquear a lombar','Puxar o pé com tranco'],r:'Respiração tranquila.'},
  fig4:{n:'Glúteo deitado (figura 4)',m:['Glúteo','Rotadores do quadril'],tp:'45 s por lado',
   c:['Deite de costas com os joelhos dobrados e os pés no chão.','Cruze o tornozelo sobre o joelho da outra perna, formando um 4.','Segure atrás da coxa da perna de baixo e puxe em direção ao peito.','Cabeça e ombros relaxados na manta.'],
   e:['Levantar a cabeça','Puxar sentindo dor no joelho','Quadril saindo da manta'],r:'Solte o ar enquanto puxa.'},
  calfw:{n:'Panturrilha na parede',m:['Panturrilha','Tendão de Aquiles'],tp:'30 s por lado',
   c:['Mãos na parede, um pé à frente e o outro atrás.','Perna de trás esticada, calcanhar firme no chão e pé apontando para a frente.','Dobre o joelho da frente e leve o quadril em direção à parede.','Segure e troque de lado.'],
-  e:['Calcanhar de trás saindo do chão','Pé de trás virado para fora','Arquear as costas'],r:'Respiração tranquila.'}
+  e:['Calcanhar de trás saindo do chão','Pé de trás virado para fora','Arquear as costas'],r:'Respiração tranquila.'},
+ thread:{n:'Linha na agulha',mv:1,m:['Parte de trás do ombro','Meio das costas'],tp:'45 s por lado, sem parar',
+  c:['Fique de quatro apoios. O lado anunciado é o do braço que se move.','A outra mão fica firme no chão e o quadril, em cima dos joelhos.','Passe o braço por baixo do peito e depois abra-o para o teto.','Deixe o tronco girar junto e continue indo e voltando.'],
+  e:['Mexer só o braço, sem girar o tronco','Levar o quadril para o lado','Soltar o peso no ombro'],r:'Solte o ar ao passar por baixo, inspire ao abrir.'},
+ hipcirc:{n:'Círculo de quadril em quatro apoios',mv:1,m:['Glúteos','Quadril'],tp:'45 s por lado, sem parar',
+  c:['Fique de quatro apoios, mãos embaixo dos ombros. O lado anunciado é o da perna que se move.','Tire esse joelho do chão, mantendo-o dobrado.','Desenhe um círculo com o joelho: à frente, para o lado e para trás.','Tronco parado: o movimento sai só do quadril.'],
+  e:['Girar o tronco junto','Dobrar os cotovelos','Fazer rápido, sem controle'],r:'Respire no ritmo do círculo.'},
+ downdog:{n:'Prancha e cachorro para baixo',mv:1,m:['Costas','Ombros','Posterior de coxa'],tp:'60 s, indo e voltando',
+  c:['Comece na prancha: mãos no chão, pernas esticadas e corpo reto.','Empurre o chão e suba o quadril, levando o peito em direção às pernas.','Suba o quadril, volte à prancha e repita sem parar.','Mãos e pés não saem do lugar. Dobre um pouco os joelhos se as costas arredondarem.'],
+  e:['Deixar o quadril cair na prancha','Encolher os ombros','Forçar o calcanhar até o chão'],r:'Solte o ar ao subir, inspire ao voltar.'},
+ hugs:{n:'Abraço e abertura dos braços',mv:1,m:['Peito','Ombros'],tp:'60 s, sem parar',
+  c:['Em pé, pés na largura do quadril, braços na altura dos ombros.','Cruze os braços na frente do peito, como em um abraço.','Abra bem os braços, abrace de novo e troque o braço de cima.','Aumente a abertura aos poucos, sem tranco.'],
+  e:['Arquear a lombar ao abrir','Encolher os ombros','Jogar os braços com força'],r:'Inspire ao abrir, solte ao abraçar.'},
+ turns:{n:'Rotação de tronco em pé',mv:1,m:['Abdômen lateral','Meio das costas'],tp:'60 s, alternando os lados',
+  c:['Em pé, pés afastados e firmes, joelhos levemente soltos.','Junte as mãos à frente do peito, com os cotovelos um pouco dobrados.','Gire o peito e as mãos para um lado e depois para o outro.','O quadril acompanha só um pouco. Mantenha o ritmo, sem parar.'],
+  e:['Girar só os braços','Tirar os pés do chão','Girar com tranco'],r:'Solte o ar em cada giro.'},
+ kneewall:{n:'Joelho em direção à parede',mv:1,m:['Panturrilha','Tornozelo'],tp:'40 s por lado, indo e voltando',
+  c:['De frente para a parede, apoie as mãos e ponha um pé à frente. O lado anunciado é o da perna da frente.','O pé da frente fica a poucos dedos da parede, com o calcanhar no chão.','Leve o joelho da frente à parede e volte, com o calcanhar no chão.','Se o calcanhar subir, aproxime o pé da parede.'],
+  e:['Calcanhar da frente saindo do chão','Joelho caindo para dentro','Bater o joelho na parede'],r:'Solte o ar ao levar o joelho à frente.'},
+ revlunge:{n:'Passo atrás com braços ao alto',mv:1,m:['Quadríceps','Glúteos','Frente do quadril'],tp:'70 s, alternando as pernas',
+  c:['Em pé, pés na largura do quadril, braços ao lado do corpo.','Dê um passo largo para trás e dobre os dois joelhos, subindo os braços.','Desça com os braços ao alto, volte e troque a perna.','Pise na ponta do pé de trás e mantenha o tronco alto.'],
+  e:['Passo curto demais','Joelho da frente caindo para dentro','Arquear a lombar ao subir os braços'],r:'Inspire ao descer, solte ao voltar.'},
+ hipopen:{n:'Joelho alto abrindo o quadril',mv:1,m:['Frente do quadril','Parte interna da coxa'],tp:'45 s por lado, sem parar',
+  c:['Em pé, ao lado da cadeira. O lado anunciado é o da perna que sobe.','Apoie a mão do outro lado no encosto da cadeira.','Suba o joelho à frente, abra para o lado e desça o pé.','Tronco alto e pé de apoio firme. Aumente a altura aos poucos.'],
+  e:['Inclinar o tronco para compensar','Girar o corpo junto com a perna','Subir o joelho com tranco'],r:'Solte o ar ao subir o joelho.'},
+ walllat:{n:'Costas e ombros na parede',m:['Costas','Ombros'],tp:'60 s',
+  c:['De frente para a parede, apoie as mãos na altura do peito, com os braços esticados.','Dê passos para trás até os pés ficarem embaixo do quadril.','Leve o quadril para trás e afunde o peito entre os braços.','Joelhos levemente soltos. Segure e respire.'],
+  e:['Dobrar os cotovelos','Arquear demais a lombar','Encolher os ombros'],r:'A cada expiração, deixe o peito descer um pouco.'},
+ child:{n:'Postura da criança',m:['Costas'],tp:'45 s',
+  c:['Ajoelhe na manta com os joelhos afastados e os pés juntos.','Estenda os braços à frente, com as mãos no chão.','Sente nos calcanhares e deixe o peito descer entre as coxas.','Testa perto do chão e ombros soltos. Segure e respire.'],
+  e:['Tirar o quadril dos calcanhares para alcançar mais longe','Prender a respiração','Insistir com dor no joelho'],r:'Inspire fundo, enchendo as costas de ar.'},
+ openbook:{n:'Livro aberto',m:['Peito','Meio das costas'],tp:'55 s por lado',
+  c:['Deite de lado, com os joelhos dobrados e juntos e os braços esticados à frente. O lado anunciado é o do braço de cima.','No lado direito, você deita sobre o lado esquerdo do corpo; no outro, inverta.','Abra o braço de cima para trás, com os joelhos juntos no chão.','Fique com o peito aberto por algumas respirações e volte devagar.'],
+  e:['Joelhos se separando','Forçar o braço até o chão','Girar só o braço, sem o peito'],r:'Solte o ar ao abrir.'},
+ legup:{n:'Posterior deitado, perna para cima',m:['Posterior de coxa','Panturrilha'],tp:'60 s por lado',
+  c:['Deite de costas, com um pé no chão. O lado anunciado é o da perna que sobe.','Segure atrás da coxa dessa perna com as duas mãos.','Estique o joelho aos poucos, com o pé apontando para o teto.','Pare na tensão moderada e segure, com a cabeça e o quadril no chão.'],
+  e:['Puxar com tranco','Tirar o quadril do chão','Travar o joelho com dor'],r:'A cada expiração, relaxe a perna.'}
 };
 for(const k in MX)EX[k]=Object.assign({a:k,k:'m'},MX[k]);
 
@@ -654,11 +711,15 @@ function saveLog(){
   L.unshift({d:ds(new Date()),kg,sets:r,up});store.set('log:'+e.id,L.slice(0,20))}
 }
 
+/* etapas da sessão, com a contagem inicial quando houver */
+const segOf=(k,prep)=>{const seg=SEQ[k].seg();return prep>0?[{l:'Prepare-se',s:prep,k:'prep',a:seg[0].a,g:'Prepare-se'}].concat(seg):seg};
+/* identifica a etapa em que a sessão parou, para nunca retomar em outra se a sequência mudar */
+const stepId=c=>(c.x||c.a)+'|'+c.l;
 /* ---------- treino em andamento: sobrevive a recarregar a página (ex.: voltar do YouTube) ---------- */
 function keep(){
  if(!S.kind)return;const o={kind:S.kind,k:S.k,i:S.i,t0:S.t0,phase,at:Date.now()};
  if(S.kind==='w')Object.assign(o,{p:S.p,skip:S.skip,set:S.set,mode:S.mode,end:S.end,dur:S.dur,done:S.done,log:S.log,rep:S.rep,short:S.short,vol:S.vol,wi:S.wi});
- else Object.assign(o,{left:S.left,start:S.start,prep:S.seg[0].k==='prep'&&S.seg[0].l==='Prepare-se'?S.seg[0].s:0});
+ else Object.assign(o,{step:stepId(S.seg[S.i]),left:S.left,start:S.start,prep:S.seg[0].k==='prep'&&S.seg[0].l==='Prepare-se'?S.seg[0].s:0});
  store.set('sess',o);
 }
 const drop=()=>store.set('sess',null);
@@ -669,7 +730,13 @@ function saved(){
   const log={};if(isO(o.log))Object.keys(o.log).filter(i=>own(EX,i)).forEach(i=>{const s=cleanSets(o.log[i]);if(s.length)log[i]=s});
   return Object.assign(c,{mode:o.mode,p:int(o.p,-1,200,-1),skip:Array.isArray(o.skip)?o.skip.filter(i=>Number.isInteger(i)&&i>=0&&i<50):[],set:int(o.set,0,20,0),
    end:num(o.end,0,now+HOUR,0),dur:num(o.dur,1,3600,60),done:int(o.done,0,200,0),short:o.short===true,vol:cleanVol(o.vol),log,rep:int(o.rep,0,99,0),wi:[0,1,2,3,4,5].includes(o.wi)?o.wi:0})}
- if(o.kind==='q'&&own(SEQ,o.k))return Object.assign(c,{i:int(o.i,0,200,0),left:num(o.left,0,3600,0),start:num(o.start,now-24*HOUR,now,now),prep:[5,10,15].includes(o.prep)?o.prep:0});
+ if(o.kind==='q'&&own(SEQ,o.k)){
+  const prep=[5,10,15].includes(o.prep)?o.prep:0,i=int(o.i,0,200,0),ph=phase;if(c.phase)phase=c.phase;const seg=segOf(o.k,prep);phase=ph;
+  if(i>=seg.length)return null;
+  /* sessão da versão anterior, sem a etapa: a mobilidade e o alongamento (também o do fim de Corda e shadow) mudaram */
+  if(o.step===undefined){if(o.k==='mob'||o.k==='along'||(o.k==='sab'&&i>=seg.length-stretchSeg().length))return null}
+  else if(o.step!==stepId(seg[i]))return null;
+  return Object.assign(c,{seg,i,left:num(o.left,0,seg[i].s,0),start:num(o.start,now-24*HOUR,now,now)})}
  return null;
 }
 function restore(){
@@ -678,8 +745,7 @@ function restore(){
   /* o treino pode ter mudado desde que a sessão foi salva */
   if(S.mode==='go'?S.p<0||S.p>=S.T.length:nextP()>=S.T.length||(S.mode==='rest'&&S.p<0)){S={};drop();setPhase();return false}
   awake();view='w';drawW();runW()}
- else{const seg=(o.prep?[{l:'Prepare-se',s:o.prep,k:'prep',a:SEQ[o.k].seg()[0].a,g:'Prepare-se'}]:[]).concat(SEQ[o.k].seg());
-  S={kind:'q',k:o.k,q:SEQ[o.k],seg,i:Math.min(o.i,seg.length-1),run:false,left:Math.min(o.left,seg[Math.min(o.i,seg.length-1)].s),t0:Date.now(),start:o.start,total:seg.reduce((a,b)=>a+b.s,0),nextCombo:o.left,combo:''};awake();view='q';drawQ()}
+ else{S={kind:'q',k:o.k,q:SEQ[o.k],seg:o.seg,i:o.i,run:false,left:o.left,t0:Date.now(),start:o.start,total:o.seg.reduce((a,b)=>a+b.s,0),nextCombo:o.left,combo:''};awake();view='q';drawQ()}
  return true;
 }
 addEventListener('pagehide',()=>{if(S.kind)keep()});
@@ -801,10 +867,11 @@ function detail(id,ret){
  <div class="two"><div class="stagebox"><div id="dv">${figSVG(x.a,'live')}</div><p class="lab" style="text-align:center;margin:.3em 0 0">${x.k==='m'?'Tempo':'Ritmo'}: ${x.tp}${x.eq?' · '+EQN[x.eq]:''}</p></div>
  <div class="card"><h3>Como fazer</h3><ol class="ol">${x.c.map(c=>`<li>${c}</li>`).join('')}</ol>
  <h3>Erros comuns</h3><ul class="ul err">${x.e.map(c=>`<li>${c}</li>`).join('')}</ul>
- <p style="margin:.2em 0"><b>Respiração:</b> ${x.r}</p>${x.k==='m'?'<p class="lab" style="margin:.2em 0">Alongue até sentir tensão moderada, nunca dor. Sentiu dor aguda, formigamento ou estalo doloroso? Pare.</p>':''}
+ <p style="margin:.2em 0"><b>Respiração:</b> ${x.r}</p>${x.mv?'<p class="lab" style="margin:.2em 0">Mova sem parar e sem forçar. Sentiu dor aguda, formigamento ou estalo doloroso? Pare.</p>':x.k==='m'?'<p class="lab" style="margin:.2em 0">Alongue até sentir tensão moderada, nunca dor. Sentiu dor aguda, formigamento ou estalo doloroso? Pare.</p>':''}
  <div class="row" style="margin-top:auto"><button id="bk" class="pri">Voltar</button><button id="ang">Outro ângulo</button><a class="btn" id="yt" href="${yt}" target="_blank" rel="noopener">Ver vídeos no YouTube</a></div></div></div>`,'#bk',ret);
  $('#bk').onclick=ret;
- const Y=[null,ANIM[x.a].y>45?12:78];let yi=0;$('#ang').onclick=()=>{yi=1-yi;$('#dv').innerHTML=figSVG(x.a,'live',0,Y[yi]);initFigs($('#dv'))};
+ /* de frente para a parede, o outro ângulo é por trás: a parede não fica entre a pessoa e a tela */
+ const Y=[null,ANIM[x.a].pr.door!=null?-50:ANIM[x.a].y>45?12:78];let yi=0;$('#ang').onclick=()=>{yi=1-yi;$('#dv').innerHTML=figSVG(x.a,'live',0,Y[yi]);initFigs($('#dv'))};
  $('#yt').addEventListener('click',()=>{if(S.kind)keep();else store.set('yt',{id,at:Date.now()})});
 }
 
@@ -827,17 +894,17 @@ function sab(){
 }
 const ONE=(id,s)=>[{l:EX[id].n,s,k:'easy',a:EX[id].a,g:EX[id].n,x:id}];
 const SIDE=(id,s)=>[{l:EX[id].n+' · lado direito',t:'Lado direito',s,k:'easy',a:EX[id].a,g:EX[id].n,x:id},{l:'Troque de lado',s:5,k:'prep',a:EX[id].a,g:EX[id].n,x:id,flip:1},{l:EX[id].n+' · lado esquerdo',t:'Lado esquerdo',s,k:'easy',a:EX[id].a,g:EX[id].n,x:id,flip:1}];
-/* mobilidade: dinâmica, serve de preparo para a aula. Alongamento: poucas posições com tempo de verdade.
+/* mobilidade: dinâmica e do chão para em pé, serve de preparo para a aula. Alongamento: poucas posições com tempo de verdade.
    Flexibilidade: sessão mais longa, para os dias livres. */
-const mobSeg=()=>[...ONE('shoulders',45),...ONE('catcow',60),...ONE('hips',45),...SIDE('wgs',45),...SIDE('legswing',40),...ONE('cossack',60),...ONE('deepsq',45),...SIDE('n9090',45),...ONE('bridge',45),...ONE('apart',45)];
-function stretchSeg(){return[...SIDE('hams',90),...SIDE('hipflex',60),...ONE('adduct',120)]}
+const mobSeg=()=>[...SIDE('thread',45),...SIDE('hipcirc',45),...ONE('downdog',60),...ONE('hugs',60),...ONE('turns',60),...SIDE('kneewall',40),...ONE('revlunge',70),...SIDE('hipopen',45)];
+function stretchSeg(){return[...ONE('walllat',60),...SIDE('quadst',40),...ONE('child',45),...SIDE('openbook',55),...SIDE('legup',60)]}
 const flexSeg=()=>[...ONE('catcow',60),...SIDE('hams',120),...SIDE('hipflex',90),...ONE('adduct',180),...SIDE('fig4',60),...SIDE('calfw',60),...ONE('pec',60)];
 const qmin=k=>Math.round(SEQ[k].seg().reduce((a,b)=>a+b.s,0)/60)+' min';
 const SEQ={
  corda:{n:'Corda',s:()=>{const[n,s]=ropeW();return n+' blocos de '+(s%60?mmss(s):s/60)+' min'},seg:rope,tip:'Pule de tênis em cima da manta, saltos baixos. Tropeçou? Recomece na hora. Dor na canela? Pare e troque por shadow boxing.',end:'Corda feita.'},
  sab:{n:'Corda e shadow',s:()=>qmin('sab')+' com alongamento',seg:sab,tip:'Aquece, faz os rounds de shadow boxing com combos falados, depois corda em blocos. Termina com o alongamento guiado.',end:'Condicionamento feito.'},
- mob:{n:'Mobilidade',s:()=>qmin('mob'),seg:mobSeg,tip:'Movimentos contínuos e sem dor, bons também antes da aula. O app avisa a hora de trocar de lado.',end:'Mobilidade feita.'},
- along:{n:'Alongamento',s:()=>qmin('along'),seg:stretchSeg,tip:'Posterior de coxa, quadril e parte interna da coxa: o que mais limita os chutes. Tensão moderada, nunca dor. Serve para ganhar flexibilidade; não evita dor muscular.',end:'Alongamento feito.'},
+ mob:{n:'Mobilidade',s:()=>qmin('mob'),seg:mobSeg,tip:'Corpo todo em movimento, sem segurar parado e sem dor. Serve também de preparo para a aula. O app avisa a hora de trocar de lado.',end:'Mobilidade feita.'},
+ along:{n:'Alongamento',s:()=>qmin('along'),seg:stretchSeg,tip:'Costas, ombros, peito e pernas, de pé e depois no chão. Tensão moderada, nunca dor. Serve para ganhar flexibilidade; não evita dor muscular.',end:'Alongamento feito.'},
  flex:{n:'Flexibilidade',s:()=>qmin('flex'),seg:flexSeg,tip:'Sessão mais longa para o fim de semana ou outro dia livre. Evite logo antes do treino ou da aula.',end:'Flexibilidade feita.'}
 };
 
@@ -944,7 +1011,7 @@ function saveHist(n,m,s){const h=hist();h.unshift({d:ds(new Date()),n,m,s,p:PH[p
 /* ---------- player de intervalos ---------- */
 function startQ(k){
  tone(660,60,.05);awake();
- let seg=SEQ[k].seg();if(CFG.prep>0)seg=[{l:'Prepare-se',s:CFG.prep,k:'prep',a:seg[0].a,g:'Prepare-se'}].concat(seg);
+ const seg=segOf(k,CFG.prep);
  S={kind:'q',k,q:SEQ[k],seg,i:0,run:true,left:seg[0].s,t0:Date.now(),start:Date.now(),total:seg.reduce((a,b)=>a+b.s,0),nextCombo:0,combo:''};
  view='q';drawQ();runQ();say(seg[0].l);
 }
