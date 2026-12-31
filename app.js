@@ -295,6 +295,8 @@ function frame(a){
 const KEYS=Object.keys(ANIM);KEYS.forEach(k=>ANIM[k].id=k);
 const MN={quad:'Quadríceps',glute:'Glúteos',chest:'Peito',tri:'Tríceps',back:'Costas',bi:'Bíceps',ham:'Posterior de coxa',delt:'Ombros',core:'Abdômen',rdelt:'Parte de trás do ombro',mid:'Meio das costas',obl:'Abdômen lateral',calf:'Panturrilha',add:'Parte interna da coxa',hipf:'Frente do quadril'};
 function figSVG(key,cls='',flip=0,yaw){
+ /* exercício sem entrada em ANIM: mostra o aviso no lugar do desenho e o resto do app segue funcionando */
+ if(!ANIM[key])return'<div class="figw"><p class="lab" style="text-align:center;margin:0;padding:3em 0">Sem desenho</p></div>';
  const a=ANIM[key],b=yaw==null?a:Object.assign({},a,{y:yaw,vb:0,tr:0}),vb=frame(b),v=vb.split(' '),mx=2*v[0]+ +v[2],live=/live/.test(cls);
  const M=(MU[key]||'').split(' '),st=M[0]==='s',m=(st?M.slice(1):M).map(x=>MN[x.replace(/\d/,'')]).filter(Boolean);
  const svg=`<svg class="fig ${cls}" viewBox="${vb}" data-a="${key}"${yaw==null?'':` data-y="${yaw}"`}${flip?' data-f="1"':''} aria-hidden="true"><g${flip?` transform="translate(${mx} 0) scale(-1 1)"`:''}>${propsSVG(b.pr,camera(b.y))}</g></svg>`,box=`<div class="figw">${svg}<canvas aria-hidden="true"></canvas></div>`;
@@ -571,6 +573,7 @@ const MX={
   e:['Puxar com tranco','Tirar o quadril do chão','Travar o joelho com dor'],r:'A cada expiração, relaxe a perna.'}
 };
 for(const k in MX)EX[k]=Object.assign({a:k,k:'m'},MX[k]);
+for(const k in EX)if(!ANIM[EX[k].a])console.error('Exercício "'+k+'" sem desenho: falta a entrada "'+EX[k].a+'" em ANIM.');
 
 /* ---------- treinos e fases ---------- */
 const PH={f1:{n:'Fase 1',d:'Readaptação',rir:'Pare 3 repetições antes da falha'},f2:{n:'Fase 2',d:'Construção',rir:'Pare 2 repetições antes da falha'},f3:{n:'Fase 3',d:'Intensificação',rir:'Pare 1 repetição antes da falha'},lv:{n:'Semana leve',d:'Recuperação',rir:'Mesmas cargas, menos séries, sem forçar'}};
@@ -868,10 +871,10 @@ function detail(id,ret){
  <div class="card"><h3>Como fazer</h3><ol class="ol">${x.c.map(c=>`<li>${c}</li>`).join('')}</ol>
  <h3>Erros comuns</h3><ul class="ul err">${x.e.map(c=>`<li>${c}</li>`).join('')}</ul>
  <p style="margin:.2em 0"><b>Respiração:</b> ${x.r}</p>${x.mv?'<p class="lab" style="margin:.2em 0">Mova sem parar e sem forçar. Sentiu dor aguda, formigamento ou estalo doloroso? Pare.</p>':x.k==='m'?'<p class="lab" style="margin:.2em 0">Alongue até sentir tensão moderada, nunca dor. Sentiu dor aguda, formigamento ou estalo doloroso? Pare.</p>':''}
- <div class="row" style="margin-top:auto"><button id="bk" class="pri">Voltar</button><button id="ang">Outro ângulo</button><a class="btn" id="yt" href="${yt}" target="_blank" rel="noopener">Ver vídeos no YouTube</a></div></div></div>`,'#bk',ret);
+ <div class="row" style="margin-top:auto"><button id="bk" class="pri">Voltar</button>${ANIM[x.a]?'<button id="ang">Outro ângulo</button>':''}<a class="btn" id="yt" href="${yt}" target="_blank" rel="noopener">Ver vídeos no YouTube</a></div></div></div>`,'#bk',ret);
  $('#bk').onclick=ret;
  /* de frente para a parede, o outro ângulo é por trás: a parede não fica entre a pessoa e a tela */
- const Y=[null,ANIM[x.a].pr.door!=null?-50:ANIM[x.a].y>45?12:78];let yi=0;$('#ang').onclick=()=>{yi=1-yi;$('#dv').innerHTML=figSVG(x.a,'live',0,Y[yi]);initFigs($('#dv'))};
+ const A=ANIM[x.a],Y=[null,A&&(A.pr.door!=null?-50:A.y>45?12:78)];let yi=0;if($('#ang'))$('#ang').onclick=()=>{yi=1-yi;$('#dv').innerHTML=figSVG(x.a,'live',0,Y[yi]);initFigs($('#dv'))};
  $('#yt').addEventListener('click',()=>{if(S.kind)keep();else store.set('yt',{id,at:Date.now()})});
 }
 
